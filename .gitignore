@@ -1,0 +1,27 @@
+# Generated Android and compiler output
+/build/
+/app/build/
+/.gradle/
+/.idea/
+/local.properties
+*.iml
+*.class
+*.apk
+*.aab
+*.apks
+*.idsig
+
+# Signing material and local secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+!/.env.example
+
+# Editor and OS files
+.DS_Store
+*.swp
