@@ -6,6 +6,7 @@ SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}
 BT=${BUILD_TOOLS_DIR:-$SDK/build-tools/35.0.0}; ANDROID=${ANDROID_JAR:-$SDK/platforms/android-35/android.jar}
 for f in "$BT/aapt2" "$BT/zipalign" "$BT/apksigner" "$ANDROID"; do test -e "$f" || { echo "Missing $f"; exit 1; }; done
 mkdir -p build/deps
+(cd ui && npm ci --no-audit --no-fund && npm run build)
 fetch(){ test -s "$2" || { curl -fL --retry 2 -o "$2.tmp" "$1" && mv "$2.tmp" "$2"; }; }
 fetch https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar build/deps/sherpa.aar
 fetch https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.20/kotlin-stdlib-2.1.20.jar build/deps/kotlin.jar
