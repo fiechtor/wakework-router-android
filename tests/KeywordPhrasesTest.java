@@ -8,7 +8,7 @@ public class KeywordPhrasesTest {
    Map<String,String> dict=new HashMap<>();dict.put("HEY","HH EY1");dict.put("UH","AH1");dict.put("UM","AH1 M");dict.put("OK","OW2 K EY1");dict.put("OKAY","OW2 K EY1");dict.put("COMPUTER","K AH0 M P Y UW1 T ER0");dict.put("CLAUDE","K L AO1 D");
    String encoded=KeywordPhrases.encode(Arrays.asList(KeywordPhrases.expand("computer",true,""),KeywordPhrases.expand("claude",true,"")),dict);
    long lines=encoded.lines().count();if(lines!=12)throw new AssertionError(encoded);
-   if(!encoded.contains("HH EY1 AH1 K AH0 M P Y UW1 T ER0 @ROUTE_0")||!encoded.contains("HH EY1 K L AO1 D @ROUTE_1"))throw new AssertionError(encoded);
+   if(!encoded.contains("HH EY1 AH1 K AH0 M P Y UW1 T ER0 @ROUTE_0_A3")||!encoded.contains("HH EY1 K L AO1 D @ROUTE_1_A0"))throw new AssertionError(encoded);
    try{KeywordPhrases.encode(Arrays.asList(Arrays.asList("ok computer"),Arrays.asList("okay computer")),dict);throw new AssertionError("Duplicate should fail");}catch(IllegalArgumentException expected){}
    System.out.println("Phrase expansion, exact mode, grouped aliases, phonetic deduplication and conflicting routes passed.");
  }

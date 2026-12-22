@@ -25,3 +25,6 @@
 # Editor and OS files
 .DS_Store
 *.swp
+
+/ui/node_modules/
+/assets/ui/
