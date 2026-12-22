@@ -16,9 +16,9 @@ final class KeywordPhrases {
     }
     static String encode(List<List<String>> groups,Map<String,String> dict){
         Map<String,Integer> owners=new HashMap<>();StringBuilder out=new StringBuilder();
-        for(int i=0;i<groups.size();i++)for(String phrase:groups.get(i)){
+        for(int i=0;i<groups.size();i++)for(int j=0;j<groups.get(i).size();j++){String phrase=groups.get(i).get(j);
             StringJoiner phones=new StringJoiner(" ");for(String word:phrase.toUpperCase(Locale.ROOT).split(" ")){String p=dict.get(word);if(p==null)throw new IllegalArgumentException("Unknown word: "+word+" (route "+(i+1)+"). Try a phonetic spelling or a common English word.");phones.add(p);}
-            String line=phones.toString();Integer previous=owners.putIfAbsent(line,i);if(previous!=null){if(previous!=i)throw new IllegalArgumentException("Two routes sound identical: "+phrase);continue;}out.append(line).append(" @ROUTE_").append(i).append('\n');
+            String line=phones.toString();Integer previous=owners.putIfAbsent(line,i);if(previous!=null){if(previous!=i)throw new IllegalArgumentException("Two routes sound identical: "+phrase);continue;}out.append(line).append(" @ROUTE_").append(i).append("_A").append(j).append('\n');
         }
         return out.toString();
     }
