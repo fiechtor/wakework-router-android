@@ -1,0 +1,7 @@
+{
+  "bootstrap-sha": "eee2e572346c290a22e95ad63e2bd0431c921039",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "bump-minor-pre-major": true,
+  "packages": { ".": { "release-type": "simple", "package-name": "wake-router" } }
+}
