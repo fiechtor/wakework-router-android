@@ -1,4 +1,4 @@
-# Wake Router 0.4.0
+# Wake Router
 
 Android arm64 prototype. Type an English wake name or phrase, then select an installed app, exported activity, or assistant preset. Configuration is stored privately on the device. No account, internet permission, cloud speech, or audio logging.
 
@@ -17,6 +17,21 @@ Android arm64 prototype. Type an English wake name or phrase, then select an ins
 JDK 17+ (or Java runtime 17+ with bundled ECJ download), Node 22+ and npm, Android SDK platform 35 and build-tools 35.0.0. Set `ANDROID_SDK_ROOT` and run `bash build.sh`. The build installs pinned frontend dependencies with npm ci, bundles React/Base UI and Lucide locally with Vite, and downloads the pinned Android runtime/build dependencies. No Material UI components or external web content are used. A narrow JavaScript bridge serves the UI through a synthetic local HTTPS origin; navigation, file access and network access are blocked.
 
 The APK is signed with a local development key; keep that key if installing upgrades from your own builds. Rebuilding with a new key requires uninstalling an existing differently signed version. The delivered APK uses the same prototype signing key as v0.2.0 and should preserve settings. No private signing key is included here.
+
+## Releases and Obtainium
+
+CI builds every pull request and push to `main`. Releases are manual:
+
+```sh
+gh workflow run release.yml      # opens or updates the release PR
+# merge the release PR, then run it again to tag, build and attach the APK
+gh workflow run release.yml
+gh workflow run release.yml -f tag=v1.2.3   # rebuild the assets of an existing release
+```
+
+The release is signed with the key in the `KEYSTORE_BASE64` and `KEYSTORE_PASS` repository secrets, and fails unless its certificate is the one Agent Lab trusts. `version.txt` sets the app version.
+
+In Obtainium, add `https://github.com/fiechtor/wakework-router-android`.
 
 ## Model and dependency sources
 

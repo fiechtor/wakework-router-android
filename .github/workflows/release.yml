@@ -1,0 +1,63 @@
+# Manual only: `gh workflow run release.yml`.
+# First run opens or updates the release PR. After merging it, a second run tags, releases and attaches assets.
+# To rebuild the assets of an existing release: `gh workflow run release.yml -f tag=v1.2.3`.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild assets for
+        required: false
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  release-please:
+    if: ${{ !inputs.tag }}
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+  assets:
+    needs: release-please
+    if: ${{ !cancelled() && !failure() && (inputs.tag || needs.release-please.outputs.tag) }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: '"$ANDROID_SDK_ROOT"/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0"'
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          base64 -d <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/release.keystore"
+      - name: Build and sign
+        env:
+          WAKEROUTER_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: WAKEROUTER_KEYSTORE="$RUNNER_TEMP/release.keystore" bash build.sh
+      - name: Check the signer
+        # Agent Lab only accepts launches from this certificate, and an installed app only upgrades with it.
+        run: |
+          "$ANDROID_SDK_ROOT"/build-tools/35.0.0/apksigner verify --print-certs build/WakeRouter.apk |
+            grep -F 'SHA-256 digest: d1e9d20c822b21b21d63f688bdcf9af48b2f2356c3d86c05d40732e0af12f567'
+      - name: Collect assets
+        run: |
+          mkdir dist
+          cp build/WakeRouter.apk "dist/WakeRouter-$TAG.apk"
+          (cd dist && sha256sum * > SHA256SUMS)
+      - run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
