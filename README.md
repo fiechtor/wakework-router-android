@@ -31,7 +31,7 @@ gh workflow run release.yml -f tag=v1.2.3   # rebuild the assets of an existing 
 
 The release is signed with the key in the `KEYSTORE_BASE64` and `KEYSTORE_PASS` repository secrets, and fails unless its certificate is the one Agent Lab trusts. `version.txt` sets the app version.
 
-In Obtainium, add `https://github.com/fiechtor/wakework-router-android`. The repository is private, so first put a GitHub token in Obtainium's settings (fine-grained, this repository only, Contents: read).
+In Obtainium, add `https://github.com/fiechtor/wakework-router-android`.
 
 ## Model and dependency sources
 
