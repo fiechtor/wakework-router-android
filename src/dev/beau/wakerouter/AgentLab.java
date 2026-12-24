@@ -21,6 +21,8 @@ final class AgentLab {
     static boolean isTarget(String target){return target!=null&&target.startsWith(PREFIX);}
     static String targetFor(String profile){return PREFIX+profile;}
     static String profile(String target){return isTarget(target)?target.substring(PREFIX.length()):null;}
+    // A launch target is only known when the profile list provider is reachable and lists it.
+    static boolean knownProfile(String target,Set<String> names){String p=profile(target);return p!=null&&!p.trim().isEmpty()&&names!=null&&names.contains(p);}
 
     // Null for anything other than voice/text so the launch contract can reject it or omit it.
     static String normalizeMode(String mode){

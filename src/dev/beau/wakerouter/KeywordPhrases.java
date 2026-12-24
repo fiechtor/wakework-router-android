@@ -14,11 +14,12 @@ final class KeywordPhrases {
         for(String a:aliases.split("[\\n,;]+")){String p=normalize(a);if(!p.isEmpty())phrases.add(p);}
         return new ArrayList<>(phrases);
     }
-    static String encode(List<List<String>> groups,Map<String,String> dict){
+    static String encode(List<List<String>> groups,Map<String,String> dict){return encode(groups,dict,null);}
+    static String encode(List<List<String>> groups,Map<String,String> dict,float[] thresholds){
         Map<String,Integer> owners=new HashMap<>();StringBuilder out=new StringBuilder();
         for(int i=0;i<groups.size();i++)for(int j=0;j<groups.get(i).size();j++){String phrase=groups.get(i).get(j);
             StringJoiner phones=new StringJoiner(" ");for(String word:phrase.toUpperCase(Locale.ROOT).split(" ")){String p=dict.get(word);if(p==null)throw new IllegalArgumentException("Unknown word: "+word+" (route "+(i+1)+"). Try a phonetic spelling or a common English word.");phones.add(p);}
-            String line=phones.toString();Integer previous=owners.putIfAbsent(line,i);if(previous!=null){if(previous!=i)throw new IllegalArgumentException("Two routes sound identical: "+phrase);continue;}out.append(line).append(" @ROUTE_").append(i).append("_A").append(j).append('\n');
+            String phonesLine=phones.toString();Integer previous=owners.putIfAbsent(phonesLine,i);if(previous!=null){if(previous!=i)throw new IllegalArgumentException("Two routes sound identical: "+phrase);continue;}if(thresholds!=null&&i<thresholds.length&&thresholds[i]>0f)phonesLine+=" #"+String.format(Locale.US,"%.2f",thresholds[i]);out.append(phonesLine).append(" @ROUTE_").append(i).append("_A").append(j).append('\n');
         }
         return out.toString();
     }
