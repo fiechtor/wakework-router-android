@@ -139,17 +139,6 @@ final class PersonalizationController {
         synchronized(lock){busy=false;recorder=null;message=result==null?"":result;}
     }
 
-    private static String decisionText(WakeVerifier.Decision decision){
-        String threshold=String.format(Locale.US,"%.2f",decision.threshold);
-        if(Float.isNaN(decision.positiveDistance))return decision.accepted?"Accepted":"Rejected";
-        String distances=String.format(Locale.US,"%.2f",decision.positiveDistance)
-            +(Float.isNaN(decision.negativeDistance)?"":" / neg "+String.format(Locale.US,"%.2f",decision.negativeDistance));
-        if(decision.accepted)return "Accepted · distance "+distances+" ≤ threshold "+threshold;
-        if(!Float.isNaN(decision.negativeDistance)&&decision.positiveDistance>=decision.negativeDistance)
-            return "Rejected · negative template closer ("+distances+")";
-        return "Rejected · distance "+distances+" > threshold "+threshold;
-    }
-
     private static Object numberOrNull(float value){return Float.isNaN(value)?JSONObject.NULL:Double.valueOf(value);}
 
     private String evaluate(String phrase,boolean actual,String speaker,short[] pcm)throws Exception{
@@ -180,7 +169,7 @@ final class PersonalizationController {
                 WakeTemplate template=WakeTemplate.fromPcm(candidate.audio);
                 verifierDecision=WakeVerifier.verify(template,profile.positives,profile.negatives,profile.threshold);
                 verifierAccepted=verifierDecision.accepted;
-                verifierDetail=decisionText(verifierDecision);
+                verifierDetail=ScoreText.decision(verifierDecision);
             }catch(IllegalArgumentException e){verifierDetail="Rejected — "+e.getMessage();}
             verifyMs=(SystemClock.elapsedRealtimeNanos()-start)/1000000.0;
         }
@@ -194,11 +183,11 @@ final class PersonalizationController {
             templateDecision=WakeVerifier.verify(full,profile.positives,profile.negatives,profile.threshold);
             templateOnlyHit=templateDecision.accepted;
             templateMs=(SystemClock.elapsedRealtimeNanos()-start)/1000000.0;
-            templateDetail=decisionText(templateDecision);
+            templateDetail=ScoreText.decision(templateDecision);
         }catch(IllegalArgumentException e){templateDetail="No usable speech — "+e.getMessage();}
         boolean personalizedHit=verifierAccepted||templateOnlyHit;
-        String baselineDetail=baselineHit?"Keyword match":"No keyword match (threshold "+String.format(Locale.US,"%.2f",baselineThreshold)+", sensitivity "+sensitivity+")";
-        String candidateDetail=candidateHit?"Keyword candidate triggered (permissive threshold 0.12)":"No keyword candidate (even at permissive threshold 0.12)";
+        String baselineDetail=(baselineHit?"Keyword match":"No keyword match")+" · "+ScoreText.KEYWORD_UNAVAILABLE+" (threshold "+String.format(Locale.US,"%.2f",baselineThreshold)+", sensitivity "+sensitivity+")";
+        String candidateDetail=(candidateHit?"Keyword candidate triggered":"No keyword candidate")+" · "+ScoreText.KEYWORD_UNAVAILABLE+" (permissive threshold "+String.format(Locale.US,"%.2f",Routes.PERSONAL_CANDIDATE_THRESHOLD)+")";
         String path=personalizedHit?(verifierAccepted&&templateOnlyHit?"verifier + template":verifierAccepted?"keyword verifier":"template fallback"):"";
         String summary=(actual?(personalizedHit?"TP · hit via "+path:"FN · missed"):(personalizedHit?"FP · false accept via "+path:"TN · correctly rejected"))+" · baseline "+(baselineHit?"matched":"missed");
         JSONObject result=new JSONObject();
