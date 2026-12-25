@@ -103,7 +103,7 @@ public class WakeService extends Service {
             WakeTemplate template=WakeTemplate.fromPcm(recent);
             WakeVerifier.Decision decision=WakeVerifier.verify(template,profile.positives,profile.negatives,profile.threshold);
             double ms=(SystemClock.elapsedRealtimeNanos()-start)/1000000.0;
-            String detail=(decision.accepted?"Accepted":"Rejected")+" · "+String.format(Locale.US,"%.2f",decision.positiveDistance)+(Float.isNaN(decision.negativeDistance)?"":" / neg "+String.format(Locale.US,"%.2f",decision.negativeDistance))+" · "+String.format(Locale.US,"%.1f",ms)+" ms";
+            String detail=ScoreText.decision(decision)+" · "+String.format(Locale.US,"%.1f",ms)+" ms";
             Diagnostics.add(this,"personalization",detail,phrase,null,null);
             return decision.accepted;
         }catch(IllegalArgumentException e){
@@ -128,7 +128,7 @@ public class WakeService extends Service {
         if(!route.ownerOnly)return true;
         if(speakerVerifier==null){Diagnostics.add(this,"speaker","Rejected · owner profile or speaker model unavailable",route.phrase,null,null);return false;}
         SpeakerVerifier.Result result=speakerVerifier.verify(recent);
-        String detail=(result.accepted?"Owner verified":"Rejected · "+result.reason)+" · speech "+result.speechMs+" ms · similarity "+(Float.isNaN(result.similarity)?"—":String.format(Locale.US,"%.2f",result.similarity))+" / threshold "+String.format(Locale.US,"%.2f",result.threshold);
+        String detail=ScoreText.speaker(result.accepted,result.reason,result.similarity,result.threshold,result.speechMs);
         Diagnostics.add(this,"speaker",detail,route.phrase,null,null);
         return result.accepted;
     }
@@ -146,7 +146,7 @@ public class WakeService extends Service {
         }
         if(best<0||bestDecision==null)return TEMPLATE_NONE;
         if(!verifySpeaker(best,recent))return TEMPLATE_SPEAKER_REJECTED;
-        Diagnostics.add(this,"personalization","Template fallback accepted · "+String.format(Locale.US,"%.2f",bestDecision.positiveDistance)+" ≤ "+String.format(Locale.US,"%.2f",bestDecision.threshold),routes.get(best).phrase,null,null);
+        Diagnostics.add(this,"personalization",ScoreText.templateFallback(bestDecision.positiveDistance,bestDecision.threshold),routes.get(best).phrase,null,null);
         return best;
     }
     private static short[] historySnapshot(short[] ring,int pos,long total){
@@ -159,7 +159,7 @@ public class WakeService extends Service {
 
     private boolean microphoneIdle(){try{AudioManager manager=getSystemService(AudioManager.class);return manager!=null&&manager.getActiveRecordingConfigurations().isEmpty();}catch(RuntimeException e){return false;}}
     private int batteryPercent(){BatteryManager b=getSystemService(BatteryManager.class);return b==null?-1:b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}
-    private void listen(Capture c){KeywordSpotter kws=null;OnlineStream stream=null;Vad vad=null;AudioRecord audio=null;AudioManager.AudioRecordingCallback silenceCallback=null;boolean micFailure=false;String match=null,error=null;Double ms=null;long readFrames=0,decodedFrames=0,lastKwsAccept=-1,wallStart=-1,cpuStart=0,processStart=0;int startBattery=-1;String captureId=UUID.randomUUID().toString();
+    private void listen(Capture c){KeywordSpotter kws=null;OnlineStream stream=null;Vad vad=null;AudioRecord audio=null;AudioManager.AudioRecordingCallback silenceCallback=null;boolean micFailure=false,templateMatch=false;String match=null,error=null;Double ms=null;long readFrames=0,decodedFrames=0,lastKwsAccept=-1,wallStart=-1,cpuStart=0,processStart=0;int startBattery=-1;String captureId=UUID.randomUUID().toString();
         try{String keywords=Routes.keywords(this,routes,true);kws=KwsFactory.create(this,keywords,Routes.prefs(this).getInt("sensitivity",0));stream=kws.createStream("");
             SpeechGate gate=new SpeechGate();FallbackGate segmentGate=new FallbackGate();boolean hasFallback=false;if(personalProfiles!=null)for(PersonalizationStore.Profile profile:personalProfiles)if(profile!=null){hasFallback=true;break;}
             if(vadEnabled){try{SileroVadModelConfig silero=new SileroVadModelConfig();silero.setModel(KwsFactory.copy(this,"silero_vad.onnx").getAbsolutePath());silero.setWindowSize(SpeechGate.FRAME);silero.setThreshold(0.5f);VadModelConfig vc=new VadModelConfig();vc.setSileroVadModelConfig(silero);vc.setNumThreads(1);vc.setSampleRate(16000);vc.setProvider("cpu");vad=new Vad(null,vc);}catch(Exception|LinkageError e){Diagnostics.add(this,"error","VAD initialization failed; using continuous recognition",null,null,null);}}
@@ -196,8 +196,8 @@ public class WakeService extends Service {
                                             if(!verifyCandidate(keyRoute,recent)){if(keyRouteConfig!=null&&keyRouteConfig.ownerOnly){segmentGate.speakerRejected();historyPos=0;historyTotal=0;}kws.reset(stream);break;}
                                         }
                                         if(!verifySpeaker(keyRoute,recent)){segmentGate.speakerRejected();historyPos=0;historyTotal=0;kws.reset(stream);break;}
-                                        if(testMode){final String k=key;lastKwsAccept=SystemClock.elapsedRealtime();main.post(()->{if(!stopping&&!c.cancelled&&capture==c)recordMatch(k,elapsed,false);});kws.reset(stream);segmentGate.reset();break;}
-                                        else{match=key;ms=elapsed;break;}
+                                        if(testMode){final String k=key;lastKwsAccept=SystemClock.elapsedRealtime();main.post(()->{if(!stopping&&!c.cancelled&&capture==c)recordMatch(k,elapsed,false,false);});kws.reset(stream);segmentGate.reset();break;}
+                                        else{match=key;ms=elapsed;templateMatch=false;break;}
                                     }
                                 }
                             }
@@ -208,8 +208,8 @@ public class WakeService extends Service {
                                 if(templateRoute==TEMPLATE_SPEAKER_REJECTED){historyPos=0;historyTotal=0;}
                                 else if(templateRoute>=0){
                                     String templateKey="ROUTE_"+templateRoute+"_A0";
-                                    if(testMode){final String k=templateKey;main.post(()->{if(!stopping&&!c.cancelled&&capture==c)recordMatch(k,null,false);});}
-                                    else{match=templateKey;ms=null;}
+                                    if(testMode){final String k=templateKey;main.post(()->{if(!stopping&&!c.cancelled&&capture==c)recordMatch(k,null,false,true);});}
+                                    else{match=templateKey;ms=null;templateMatch=true;}
                                 }
                             }
                             if(batch.reset&&match==null)kws.reset(stream);
@@ -222,14 +222,14 @@ public class WakeService extends Service {
                 }
             }
         }catch(Throwable e){micFailure=e instanceof MicBlockedException;android.util.Log.e("WakeRouter","Listening failed",e);error=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}finally{c.listening=false;if(silenceCallback!=null&&audio!=null&&Build.VERSION.SDK_INT>=29)try{audio.unregisterAudioRecordingCallback(silenceCallback);}catch(RuntimeException ignored){}c.recorder=null;if(audio!=null){try{audio.stop();}catch(Exception ignored){}audio.release();}if(wallStart>=0)Diagnostics.performance(this,captureId,SystemClock.elapsedRealtime()-wallStart,readFrames,decodedFrames,(Debug.threadCpuTimeNanos()-cpuStart)/1000000,android.os.Process.getElapsedCpuTime()-processStart,startBattery,batteryPercent(),vadEnabled,vad!=null,testMode,true);if(stream!=null)stream.release();if(kws!=null)kws.release();if(vad!=null)vad.release();}
-        final String result=match,problem=error;final Double timing=ms;final boolean micBlocked=micFailure;main.post(()->finish(c,result,problem,timing,micBlocked));
+        final String result=match,problem=error;final Double timing=ms;final boolean micBlocked=micFailure,template=templateMatch;main.post(()->finish(c,result,problem,timing,micBlocked,template));
     }
     private void releaseLock(){if(lock!=null&&lock.isHeld())lock.release();lock=null;}
-    private void finish(Capture c,String result,String problem,Double timing,boolean micFailure){
+    private void finish(Capture c,String result,String problem,Double timing,boolean micFailure,boolean templateFallback){
         if(capture!=c)return;capture=null;releaseLock();if(stopping)return;
         if(c.retryHandoff){beginHandoff();return;}
         if(c.cancelled||!monitor.matches()){if(!monitor.matches())rearmFlow.contextUnmatched();rearmFlow.clearRetry();reconcile();return;}
-        if(result!=null){rearmFlow.clearRetry();recordMatch(result,timing,true);if(autoRearm)beginHandoff();else stopSelf();}
+        if(result!=null){rearmFlow.clearRetry();recordMatch(result,timing,true,templateFallback);if(autoRearm)beginHandoff();else stopSelf();}
         else if(problem!=null){
             if(micFailure&&c.resumed){
                 if(rearmFlow.failure()){
@@ -252,7 +252,7 @@ public class WakeService extends Service {
             stopSelf();
         }else{rearmFlow.clearRetry();state("Stopped");stopSelf();}
     }
-    private void recordMatch(String key,Double timing,boolean launch){try{String[] parts=key.split("_");if(parts.length!=3||!"ROUTE".equals(parts[0])||!parts[2].startsWith("A"))throw new IllegalArgumentException();Routes.Route r=routes.get(Integer.parseInt(parts[1]));String alias=KeywordPhrases.expand(r.phrase,r.variants,r.aliases).get(Integer.parseInt(parts[2].substring(1)));Diagnostics.add(this,"match",launch?"Wake phrase detected":"Test match · no app launched",r.phrase,alias,timing);if(launch)dispatch(r);}catch(Exception e){state("Error · invalid detection result");Diagnostics.add(this,"error","Invalid keyword result",null,null,null);}}
+    private void recordMatch(String key,Double timing,boolean launch,boolean templateFallback){try{String[] parts=key.split("_");if(parts.length!=3||!"ROUTE".equals(parts[0])||!parts[2].startsWith("A"))throw new IllegalArgumentException();int index=Integer.parseInt(parts[1]);Routes.Route r=routes.get(index);String alias=KeywordPhrases.expand(r.phrase,r.variants,r.aliases).get(Integer.parseInt(parts[2].substring(1)));boolean personalized=r.personal&&personalProfiles!=null&&index<personalProfiles.length&&personalProfiles[index]!=null;float threshold=personalized?Routes.PERSONAL_CANDIDATE_THRESHOLD:KwsFactory.threshold(Routes.prefs(this).getInt("sensitivity",0));String detail=ScoreText.match(!launch,templateFallback,threshold,personalized);Diagnostics.add(this,"match",detail,r.phrase,alias,timing,!launch);if(launch)dispatch(r);}catch(Exception e){state("Error · invalid detection result");Diagnostics.add(this,"error","Invalid keyword result",null,null,null);}}
     private void dispatch(Routes.Route route){Intent target=Routes.intent(this,route.target,route.mode,route.prompt);if(target==null){state("Detected: "+route.phrase+" · target unavailable");Diagnostics.add(this,"launch","Target unavailable",route.phrase,null,null);getSystemService(NotificationManager.class).notify(MATCH_NOTICE,note("Detected: "+route.phrase,"Target unavailable. Tap to configure.").setAutoCancel(true).build());return;}
         state("Detected: "+route.phrase+(autoRearm?" · microphone released":" · listening stopped"));PendingIntent open=PendingIntent.getActivity(this,3,target,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);getSystemService(NotificationManager.class).notify(MATCH_NOTICE,note("Detected: "+route.phrase,autoRearm?"Microphone released. Re-arming after inactivity.":"Listening stopped. Open target or re-arm in Wake Router.").addAction(0,"Open target",open).addAction(0,"Configure / re-arm",router()).setAutoCancel(true).build());
         try{startActivity(target);Diagnostics.add(this,"launch","Launch requested (Android may block background launch)",route.phrase,null,null);}catch(Exception e){state("Detected: "+route.phrase+" · tap notification to launch");Diagnostics.add(this,"launch","Launch blocked or failed",route.phrase,null,null);}
