@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1](https://github.com/fiechtor/wakework-router-android/compare/v0.7.0...v0.7.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* block template fallback after speaker rejection ([7f44164](https://github.com/fiechtor/wakework-router-android/commit/7f441646bdcf3f6b80b05f29d3d8f482a62b252a))
+* block template fallback after speaker rejection ([83d852c](https://github.com/fiechtor/wakework-router-android/commit/83d852c9990cdc659907805a6299eeae5f5b8ee8))
+* clear fallback block and discard rejected audio ([df4a3d7](https://github.com/fiechtor/wakework-router-android/commit/df4a3d7ea60fcd8b3a8d9f5d2c92883043a29941))
+* harden re-arm retry lifecycle and silence callback order ([d2bf42b](https://github.com/fiechtor/wakework-router-android/commit/d2bf42b93dd802e6db24fe660e6b0ef203db44ce))
+* report silenced microphone and retry blocked re-arm ([8e675a7](https://github.com/fiechtor/wakework-router-android/commit/8e675a72cf2bf15a7ace4bad905f2c405ff296b7))
+* report silenced microphone and retry blocked re-arm ([b55cf4b](https://github.com/fiechtor/wakework-router-android/commit/b55cf4b8ad8b80222e8b3af66ed73a2d5509cd1a))
+
 ## [0.7.0](https://github.com/fiechtor/wakework-router-android/compare/v0.6.0...v0.7.0) (2026-12-24)
 
 
