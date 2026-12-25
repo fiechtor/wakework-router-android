@@ -19,7 +19,10 @@ public class MicrophoneRetryPolicyTest {
   check(!capped.recordFailure()&&capped.failures()==7);
   MicrophoneRetryPolicy single=new MicrophoneRetryPolicy(1,2000,30000);
   check(!single.recordFailure()&&single.failures()==1);
-  System.out.println("Microphone retry backoff, cap, give-up and reset checks passed.");
+  check(!MicrophoneRetryPolicy.healthy(5000,0));
+  check(!MicrophoneRetryPolicy.healthy(2999,10));
+  check(MicrophoneRetryPolicy.healthy(3000,1));
+  System.out.println("Microphone retry backoff, cap, give-up, healthy reset and reset checks passed.");
  }
  private static void check(boolean value){if(!value)throw new AssertionError();}
 }
