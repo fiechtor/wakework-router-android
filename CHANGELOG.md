@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.0](https://github.com/fiechtor/wakework-router-android/compare/v0.7.1...v0.8.0) (2026-12-25)
+
+
+### Features
+
+* **diagnostics:** clarify scores and record test observations ([9ae512b](https://github.com/fiechtor/wakework-router-android/commit/9ae512bed23bc334d148548fe83bbb7ba7ebe33d))
+* **diagnostics:** clarify scores and record test observations ([027185c](https://github.com/fiechtor/wakework-router-android/commit/027185c7a0a396e169a154d87a9212a1e76bd1ba))
+* explain context permissions and report restriction reasons ([cfa7c0c](https://github.com/fiechtor/wakework-router-android/commit/cfa7c0c06dac4cd378b68925fecae9e13ad97a9f))
+
+
+### Bug Fixes
+
+* **diagnostics:** address review findings ([b172834](https://github.com/fiechtor/wakework-router-android/commit/b172834b5df1d0591cee710ac0e7e47b4d067af5))
+* refresh Wi-Fi matching after location toggle and clarify reasons ([04d1d49](https://github.com/fiechtor/wakework-router-android/commit/04d1d49ce9ac2628c3d39cd227694ac3e7026503))
+
 ## [0.7.1](https://github.com/fiechtor/wakework-router-android/compare/v0.7.0...v0.7.1) (2026-12-25)
 
 
