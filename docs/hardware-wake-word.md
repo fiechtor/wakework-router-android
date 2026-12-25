@@ -11,9 +11,8 @@ Target: Nothing Phone (3a) Pro, Snapdragon 7s Gen 3
 ### Why
 
 - **The battery win is doubtful on this phone.** Its audio config marks the GMM
-  engine `lpi_supported="false"`, meaning it is not run as a low-power-island
-  workload. In Qualcomm's audio layer the flag defaults to true, and this one
-  makes it count GMM listening as non-low-power
+  engine `lpi_supported="false"`. In Qualcomm's audio layer the flag defaults to
+  true, and false makes it count GMM listening as non-low-power activity
   ([source mirror](https://github.com/LineageOS/android_vendor_qcom_opensource_arpal-lx);
   the phone's own build was not checked). GMM is what the custom-word route uses.
 - **The other engine is not usable.** PDK has no such flag, but it crashed
@@ -23,8 +22,9 @@ Target: Nothing Phone (3a) Pro, Snapdragon 7s Gen 3
   the main processor can sleep; how much is unknown.
   [Older research](https://arxiv.org/abs/1409.3206) found 3 to 7 times longer
   battery life for audio sensing on a DSP, on a different chip and task.
-- **No open-source route was found** for an unrooted retail phone. The detector
-  on the chip is Qualcomm's, and building models needs Qualcomm files that
+- **No open-source route was found** for this phone. LibreWakeWord is open but
+  was only developed on Pixel. The detector
+  on this chip is Qualcomm's, and building models needs Qualcomm files that
   cannot be distributed.
 - **The cost is high**: Shizuku, hidden Android APIs, taking over the assistant
   role, no speaker check on a hardware detection, and a risk of crashing audio.
@@ -123,7 +123,7 @@ paste it into a public issue.
 
 | Result | Meaning |
 | --- | --- |
-| `liblistenjni.qti.so` found, and an audio config file matches | Go on to step 2. |
+| `liblistenjni.qti.so` found, and an audio config file matches | The route is possible. This phone got here; see the verdict for why it was still dropped. |
 | Library `missing`, or every audio config file `no match` | Likely no-go; confirm before closing the route. |
 | `cannot tell` | Not evidence either way; step 2 needs another way to check it, such as a probe running under Shizuku. |
 | UDK engine file missing | Likely no custom words; confirm before going on. |
