@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.1](https://github.com/fiechtor/wakework-router-android/compare/v0.8.0...v0.8.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* apply the picked launch target in the route editor ([7873ac5](https://github.com/fiechtor/wakework-router-android/commit/7873ac5324f0c6560b9e29c89a8528c6a92d1daa))
+* apply the picked launch target in the route editor ([3246e25](https://github.com/fiechtor/wakework-router-android/commit/3246e2544706c6d66d1d00ebb72363ccf919cea5))
+
 ## [0.8.0](https://github.com/fiechtor/wakework-router-android/compare/v0.7.1...v0.8.0) (2026-12-25)
 
 
