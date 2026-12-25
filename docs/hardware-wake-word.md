@@ -19,8 +19,8 @@ Everything below about other projects comes from their documentation, read on
 | Hardware tried | Pixel 8a | OnePlus, Snapdragon 8 Elite, Android 17 | RedMagic NX809J, Snapdragon, Android 16 |
 | Access | Shizuku | Shizuku | root |
 | Custom words | microWakeWord conversion, Pixel only | trained from 5 recordings | trained from recordings (10 worked best) |
-| Licence | AGPL-3.0 | none published | MIT |
-| Maturity | proof of concept; says not to integrate yet | days old, one device | author uses it daily on one phone |
+| Licence | AGPL-3.0 or later | no licence file | MIT |
+| Maturity | proof of concept; says not to integrate yet | created 2026-12-16, one device | author uses a version daily; the published copy is not yet deployed |
 
 The Qualcomm route (dspwake's approach, which builds on android-dsp-wakeword) is
 the research target. LibreWakeWord's model format and operator findings were
@@ -40,12 +40,12 @@ measured on a Pixel and should not be assumed to hold on a Snapdragon.
 | Question | State |
 | --- | --- |
 | Can Nothing OS load custom DSP models? | Unknown. Neither Qualcomm project has tried this phone or chip. |
-| Which formats does the chip accept? | Qualcomm's sound trigger has GMM and PDK engines. UDK models ran cleanly for android-dsp-wakeword; PDK models crashed its audio DSP. |
+| Which formats does the chip accept? | Qualcomm's sound trigger has GMM and PDK engines. On android-dsp-wakeword's phone, GMM and UDK models ran, with one unexplained UDK crash overnight. PDK models crashed the audio DSP in its low-power mode, and never fired in another profile. |
 | Several models at once? | Unknown. dspwake lets words be enabled one by one; the phone's limit should show in the check's module properties. |
 | Custom words generated locally? | Reported yes, with Qualcomm's libraries and `default.lm`. |
 | Microphone handoff? | dspwake reports detection pauses while another app records. Handoff to Wake Router's targets is untested. |
 | Coexistence with Google Assistant? | No. The app takes the assistant role while listening. The owner accepts this for an experiment. |
-| AGPL-3.0? | Keep LibreWakeWord a separate app and copy none of its code. Its client library has no separate licence file, so do not link it without settling that. |
+| AGPL-3.0? | Keep LibreWakeWord a separate app and copy none of its code. The repository has one licence file, at its root, so do not link its client library without settling that. |
 | Consumer API instead of its code? | LibreWakeWord can launch an app's voice command activity with no library. |
 
 ## Constraints on any integration
@@ -79,10 +79,8 @@ paste it into a public issue.
 
 | Result | Meaning |
 | --- | --- |
-| `liblistenjni.qti.so` found, and `QC_VOICE_UI` in the audio config | Go on to step 2. |
-| Library `missing` | No-go for this route. |
-| Audio config files listed, but no match | Likely no-go; confirm before closing the route. |
-| No audio config files listed | Not evidence either way. |
+| `liblistenjni.qti.so` found, and an audio config file matches | Go on to step 2. |
+| Library `missing`, or every audio config file `no match` | Likely no-go; confirm before closing the route. |
 | `cannot tell` | Not evidence either way; step 2 needs another way to check it, such as a probe running under Shizuku. |
 | UDK engine file missing | Likely no custom words; confirm before going on. |
 | `default.lm` missing | Expected on many phones. Training needs it, so decide where it comes from first. |

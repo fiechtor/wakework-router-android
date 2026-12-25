@@ -35,16 +35,33 @@ for p in ro.product.model ro.soc.manufacturer ro.soc.model ro.build.version.rele
   printf '%s=%s\n' "$p" "$(sh_ "getprop $p")"
 done
 
+# The paths differ between vendors, so try each library directory.
 section "Qualcomm libraries"
-for f in /system_ext/lib64/liblistenjni.qti.so /vendor/lib64/libcapiv2udk7vendor.so; do
-  printf '%s: %s\n' "$f" "$(file_state "$f")"
+for lib in liblistenjni.qti.so libcapiv2udk7vendor.so; do
+  result="missing from all four library directories"
+  for dir in /system_ext/lib64 /vendor/lib64 /odm/lib64 /system/lib64; do
+    case "$(file_state "$dir/$lib")" in
+      found) result="found in $dir"; break ;;
+      cannot*) result="cannot tell ($dir not readable)" ;;
+    esac
+  done
+  printf '%s: %s\n' "$lib" "$result"
 done
 
 section "Audio HAL voice trigger config (QC_VOICE_UI and its vendor UUID)"
-echo "Config files:"
-show "find /vendor/etc /odm/etc -name '*resourcemanager*.xml' 2>/dev/null"
-echo "Matches (unreadable files are skipped):"
-show "grep -rsiE 'QC_VOICE_UI|68ab2d40' /vendor/etc/ /odm/etc/ | head -n 20"
+configs=$(sh_ "find /vendor/etc /odm/etc -name '*resourcemanager*.xml' 2>/dev/null")
+if [ -z "$configs" ]; then
+  echo "cannot tell (no audio config file found)"
+else
+  for f in $configs; do
+    out=$(sh_ "grep -ciE 'QC_VOICE_UI|68ab2d40' '$f'")
+    case "$out" in
+      0) echo "$f: no match" ;;
+      *[!0-9]*) echo "$f: cannot tell ($out)" ;;
+      *) echo "$f: $out matching lines" ;;
+    esac
+  done
+fi
 
 section "Keyword training language model (default.lm) and stock models"
 show "find /vendor/etc/ /odm/etc/ /system_ext/etc/ /product/etc/ \\( -name 'default.lm' -o -name '*.uim' \\) 2>/dev/null"
