@@ -41,9 +41,10 @@ public class WakeService extends Service {
         }catch(Exception e){state("Error · unable to start service");Diagnostics.add(this,"error","Unable to start foreground service",null,null,null);stopSelf();}
         return START_NOT_STICKY;
     }
+    private static String contextPaused(String state){return "Paused · waiting for context · "+state;}
     private void reconcile(){if(stopping||!initialized||monitor==null)return;String next=monitor.state();if(!next.equals(contextState)){contextState=next;Diagnostics.add(this,"context",next,null,null,null);}
         if(rearm!=null){checkHandoff();if(rearm!=null)return;}
-        if(!monitor.matches()){rearmFlow.contextUnmatched();if(capture!=null)capture.cancel();cancelMicRetry();rearmFlow.clearRetry();status("Paused · waiting for context");return;}
+        if(!monitor.matches()){rearmFlow.contextUnmatched();if(capture!=null)capture.cancel();cancelMicRetry();rearmFlow.clearRetry();status(contextPaused(next));return;}
         if(awaitingMicRetry)return;
         if(capture!=null)return;
         Capture c=new Capture();c.resumed=rearmFlow.beginCapture();capture=c;lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"WakeRouter:Listening");lock.acquire();status("Starting local keyword engine…");new Thread(()->listen(c),"wake-word-engine").start();
@@ -66,7 +67,7 @@ public class WakeService extends Service {
         if(rearm.ready(SystemClock.elapsedRealtime(),known,busy,contextOk)){
             endHandoff();rearmFlow.handoffReady();getSystemService(NotificationManager.class).cancel(MATCH_NOTICE);Diagnostics.add(this,"session","Microphone idle; re-arming",null,null,null);return;
         }
-        String message=!contextOk?"Paused · waiting for context":!known?"Paused · microphone state unavailable":busy?"Paused · another app is recording":"Paused · waiting "+graceSeconds+" s of microphone inactivity";
+        String message=!contextOk?contextPaused(monitor.state()):!known?"Paused · microphone state unavailable":busy?"Paused · another app is recording":"Paused · waiting "+graceSeconds+" s of microphone inactivity";
         if(!message.equals(handoffStatus)){handoffStatus=message;status(message);Diagnostics.add(this,"session",message,null,null,null);}
         main.postDelayed(handoffTick,1000);
     }

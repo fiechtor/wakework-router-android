@@ -12,8 +12,8 @@ public class ContextReasonTest {
   check("waiting".equals(ContextReason.wifi(true,true,false)));
   check("location services off".equals(ContextReason.wifi(true,false,false)));
   check("location services off".equals(ContextReason.wifi(true,false,true)));
-  check("location permission not granted".equals(ContextReason.wifi(false,true,true)));
-  check("location permission not granted".equals(ContextReason.wifi(false,false,false)));
+  check("precise location permission not granted".equals(ContextReason.wifi(false,true,true)));
+  check("precise location permission not granted".equals(ContextReason.wifi(false,false,false)));
   check("matched".equals(ContextReason.charging(true)));
   check("waiting".equals(ContextReason.charging(false)));
   System.out.println("Context match and restriction reason selections passed.");

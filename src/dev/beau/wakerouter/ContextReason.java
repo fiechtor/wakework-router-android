@@ -8,7 +8,7 @@ final class ContextReason {
         return matched?"matched":"waiting";
     }
     static String wifi(boolean allowed,boolean locationEnabled,boolean matched){
-        if(!allowed)return "location permission not granted";
+        if(!allowed)return "precise location permission not granted";
         if(!locationEnabled)return "location services off";
         return matched?"matched":"waiting";
     }
