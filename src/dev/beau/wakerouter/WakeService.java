@@ -159,7 +159,7 @@ public class WakeService extends Service {
     private int batteryPercent(){BatteryManager b=getSystemService(BatteryManager.class);return b==null?-1:b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}
     private void listen(Capture c){KeywordSpotter kws=null;OnlineStream stream=null;Vad vad=null;AudioRecord audio=null;AudioManager.AudioRecordingCallback silenceCallback=null;boolean micFailure=false;String match=null,error=null;Double ms=null;long readFrames=0,decodedFrames=0,lastKwsAccept=-1,wallStart=-1,cpuStart=0,processStart=0;int startBattery=-1;String captureId=UUID.randomUUID().toString();
         try{String keywords=Routes.keywords(this,routes,true);kws=KwsFactory.create(this,keywords,Routes.prefs(this).getInt("sensitivity",0));stream=kws.createStream("");
-            SpeechGate gate=new SpeechGate();TemplateGate segmentGate=new TemplateGate();boolean hasFallback=false;if(personalProfiles!=null)for(PersonalizationStore.Profile profile:personalProfiles)if(profile!=null){hasFallback=true;break;}
+            SpeechGate gate=new SpeechGate();FallbackGate segmentGate=new FallbackGate();boolean hasFallback=false;if(personalProfiles!=null)for(PersonalizationStore.Profile profile:personalProfiles)if(profile!=null){hasFallback=true;break;}
             if(vadEnabled){try{SileroVadModelConfig silero=new SileroVadModelConfig();silero.setModel(KwsFactory.copy(this,"silero_vad.onnx").getAbsolutePath());silero.setWindowSize(SpeechGate.FRAME);silero.setThreshold(0.5f);VadModelConfig vc=new VadModelConfig();vc.setSileroVadModelConfig(silero);vc.setNumThreads(1);vc.setSampleRate(16000);vc.setProvider("cpu");vad=new Vad(null,vc);}catch(Exception|LinkageError e){Diagnostics.add(this,"error","VAD initialization failed; using continuous recognition",null,null,null);}}
 
 
@@ -193,13 +193,14 @@ public class WakeService extends Service {
                                         if(personalProfiles!=null&&keyRoute>=0&&keyRoute<personalProfiles.length&&personalProfiles[keyRoute]!=null){
                                             if(!verifyCandidate(keyRoute,recent)){kws.reset(stream);break;}
                                         }
-                                        if(!verifySpeaker(keyRoute,recent)){kws.reset(stream);break;}
+                                        if(!verifySpeaker(keyRoute,recent)){segmentGate.speakerRejected();kws.reset(stream);break;}
                                         if(testMode){final String k=key;lastKwsAccept=SystemClock.elapsedRealtime();main.post(()->{if(!stopping&&!c.cancelled&&capture==c)recordMatch(k,elapsed,false);});kws.reset(stream);segmentGate.reset();break;}
                                         else{match=key;ms=elapsed;break;}
                                     }
                                 }
                             }
-                            if(match==null&&hasFallback&&(lastKwsAccept<0||SystemClock.elapsedRealtime()-lastKwsAccept>1000)&&segmentGate.accept(frame)){
+                            boolean segmentEnded=match==null&&segmentGate.accept(frame);
+                            if(match==null&&hasFallback&&(lastKwsAccept<0||SystemClock.elapsedRealtime()-lastKwsAccept>1000)&&segmentEnded){
                                 String templateKey=templateCandidate(historySnapshot(history,historyPos,historyTotal));
                                 if(templateKey!=null){
                                     if(testMode){final String k=templateKey;main.post(()->{if(!stopping&&!c.cancelled&&capture==c)recordMatch(k,null,false);});}
