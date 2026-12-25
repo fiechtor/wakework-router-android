@@ -61,7 +61,7 @@ function App(){
  function save(next=cfg){if(!native){setError('Android bridge unavailable');return false}const err=native.save(JSON.stringify(next));if(err){setError(err);return false}setCfg(next);setDirty(false);setError('');return true}
  const openEditor=(i)=>{setError('');setEditor({index:i,...(i<0?{phrase:'',aliases:'',variants:true,personal:false,ownerOnly:false,target:'@home-assistant',targetLabel:'Home Assistant · Assist (voice)',mode:'',prompt:''}:{mode:'',prompt:'',...cfg.routes[i]})})};
  const closeEditor=()=>{setEditor(null);setPicker(null)};
- const updateEditor=(patch)=>setEditor(e=>({...e,...patch}));
+ const updateEditor=(patch)=>setEditor(e=>({...e,...(typeof patch==='function'?patch(e):patch)}));
  const choose=()=>{setApps(read('apps')||{presets:[],apps:[]});setSearch('');setPicker({kind:'apps'})};
  const chooseAgentLab=()=>{const info=read('agentLab')||{available:false,profiles:[],launchable:false};setPicker({kind:'agentlab',profiles:info.profiles||[],available:!!info.available,launchable:!!info.launchable});setSearch('')};
  const select=(t)=>{const agent=typeof t.id==='string'&&t.id.startsWith('agentlab:');updateEditor(e=>({...e,target:t.id,targetLabel:t.label,available:t.available,mode:agent?(e.mode==='text'?'text':'voice'):'',prompt:agent?(e.prompt||''):''}));setPicker(null)};
