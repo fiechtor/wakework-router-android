@@ -3,22 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)
-tests=(
-  AgentLabTest
-  ContextRulesTest
-  FallbackGateTest
-  KeywordPhrasesTest
-  MicrophoneRetryPolicyTest
-  PersonalizationTest
-  RearmFlowTest
-  RearmPolicyTest
-  ScoreTextTest
-  SpeakerProfileTest
-  SpeechGateTest
-  TemplateGateTest
-  TestObservationsTest
-)
-for name in "${tests[@]}"; do
-  javac -nowarn -d "$out/$name" -sourcepath src "tests/$name.java"
+for test in tests/*Test.java; do
+  name=$(basename "$test" .java)
+  javac -nowarn -d "$out/$name" -sourcepath src "$test"
   java -cp "$out/$name" "dev.beau.wakerouter.$name"
 done
