@@ -6,10 +6,10 @@ final class FallbackGate {
     private boolean blocked;
     void speakerRejected(){if(energy.active())blocked=true;}
     boolean accept(float[] frame){
-        if(!energy.accept(frame))return false;
+        boolean ended=energy.accept(frame);
         boolean allowed=!blocked;
-        blocked=false;
-        return allowed;
+        if(!energy.active())blocked=false;
+        return ended&&allowed;
     }
     void reset(){energy.reset();blocked=false;}
 }

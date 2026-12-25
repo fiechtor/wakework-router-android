@@ -10,6 +10,7 @@ import java.util.*;
 
 public class WakeService extends Service {
     private static final String CHANNEL="wake_router"; private static final int NOTICE=101, MATCH_NOTICE=102;
+    private static final int TEMPLATE_NONE=-1, TEMPLATE_SPEAKER_REJECTED=-2;
     static volatile boolean running=false;
     static volatile String contextState="";
     private boolean stopping,initialized,testMode,autoRearm,vadEnabled; private int graceSeconds; private PersonalizationStore.Profile[] personalProfiles; private SpeakerVerifier speakerVerifier; private boolean hasOwnerRoutes;
@@ -130,10 +131,10 @@ public class WakeService extends Service {
         Diagnostics.add(this,"speaker",detail,route.phrase,null,null);
         return result.accepted;
     }
-    private String templateCandidate(short[] recent){
-        if(personalProfiles==null||routes==null)return null;
+    private int templateCandidate(short[] recent){
+        if(personalProfiles==null||routes==null)return TEMPLATE_NONE;
         WakeTemplate candidate;
-        try{candidate=WakeTemplate.fromPcm(recent);}catch(IllegalArgumentException e){return null;}
+        try{candidate=WakeTemplate.fromPcm(recent);}catch(IllegalArgumentException e){return TEMPLATE_NONE;}
         int best=-1;float bestRatio=Float.MAX_VALUE;WakeVerifier.Decision bestDecision=null;
         for(int i=0;i<personalProfiles.length&&i<routes.size();i++){
             PersonalizationStore.Profile profile=personalProfiles[i];if(profile==null)continue;
@@ -142,10 +143,10 @@ public class WakeService extends Service {
             float ratio=decision.positiveDistance/Math.max(0.05f,profile.threshold);
             if(ratio<bestRatio){bestRatio=ratio;best=i;bestDecision=decision;}
         }
-        if(best<0||bestDecision==null)return null;
-        if(!verifySpeaker(best,recent))return null;
+        if(best<0||bestDecision==null)return TEMPLATE_NONE;
+        if(!verifySpeaker(best,recent))return TEMPLATE_SPEAKER_REJECTED;
         Diagnostics.add(this,"personalization","Template fallback accepted · "+String.format(Locale.US,"%.2f",bestDecision.positiveDistance)+" ≤ "+String.format(Locale.US,"%.2f",bestDecision.threshold),routes.get(best).phrase,null,null);
-        return "ROUTE_"+best+"_A0";
+        return best;
     }
     private static short[] historySnapshot(short[] ring,int pos,long total){
         int size=(int)Math.min(total,ring.length);
@@ -191,9 +192,9 @@ public class WakeService extends Service {
                                         boolean needAudio=(personalProfiles!=null&&keyRoute>=0&&keyRoute<personalProfiles.length&&personalProfiles[keyRoute]!=null)||(keyRouteConfig!=null&&keyRouteConfig.ownerOnly);
                                         short[] recent=needAudio?historySnapshot(history,historyPos,historyTotal):null;
                                         if(personalProfiles!=null&&keyRoute>=0&&keyRoute<personalProfiles.length&&personalProfiles[keyRoute]!=null){
-                                            if(!verifyCandidate(keyRoute,recent)){kws.reset(stream);break;}
+                                            if(!verifyCandidate(keyRoute,recent)){if(keyRouteConfig!=null&&keyRouteConfig.ownerOnly){segmentGate.speakerRejected();historyPos=0;historyTotal=0;}kws.reset(stream);break;}
                                         }
-                                        if(!verifySpeaker(keyRoute,recent)){segmentGate.speakerRejected();kws.reset(stream);break;}
+                                        if(!verifySpeaker(keyRoute,recent)){segmentGate.speakerRejected();historyPos=0;historyTotal=0;kws.reset(stream);break;}
                                         if(testMode){final String k=key;lastKwsAccept=SystemClock.elapsedRealtime();main.post(()->{if(!stopping&&!c.cancelled&&capture==c)recordMatch(k,elapsed,false);});kws.reset(stream);segmentGate.reset();break;}
                                         else{match=key;ms=elapsed;break;}
                                     }
@@ -201,8 +202,11 @@ public class WakeService extends Service {
                             }
                             boolean segmentEnded=match==null&&segmentGate.accept(frame);
                             if(match==null&&hasFallback&&(lastKwsAccept<0||SystemClock.elapsedRealtime()-lastKwsAccept>1000)&&segmentEnded){
-                                String templateKey=templateCandidate(historySnapshot(history,historyPos,historyTotal));
-                                if(templateKey!=null){
+                                short[] recent=historySnapshot(history,historyPos,historyTotal);
+                                int templateRoute=templateCandidate(recent);
+                                if(templateRoute==TEMPLATE_SPEAKER_REJECTED){historyPos=0;historyTotal=0;}
+                                else if(templateRoute>=0){
+                                    String templateKey="ROUTE_"+templateRoute+"_A0";
                                     if(testMode){final String k=templateKey;main.post(()->{if(!stopping&&!c.cancelled&&capture==c)recordMatch(k,null,false);});}
                                     else{match=templateKey;ms=null;}
                                 }

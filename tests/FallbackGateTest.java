@@ -15,7 +15,9 @@ public class FallbackGateTest {
   FallbackGate vad=new FallbackGate();for(int i=0;i<30;i++)vad.accept(SILENCE);speech(vad);vad.speakerRejected();check(!silence(vad),"pre-roll changed rejection outcome");
   speech(vad);check(silence(vad),"pre-roll utterance did not recover");
   FallbackGate testMode=new FallbackGate();speech(testMode);testMode.speakerRejected();testMode.reset();speech(testMode);check(silence(testMode),"test-mode reset still blocked");
-  System.out.println("Template fallback speaker rejection, next-utterance recovery, idle rejection, reset and pre-roll checks passed.");
+  FallbackGate shortSegment=new FallbackGate();for(int i=0;i<4;i++)shortSegment.accept(SPEECH);shortSegment.speakerRejected();check(!silence(shortSegment),"short rejected segment launched fallback");speech(shortSegment);check(silence(shortSegment),"short rejected segment blocked next utterance");
+  FallbackGate late=new FallbackGate();speech(late);check(silence(late),"initial utterance blocked");late.speakerRejected();speech(late);check(silence(late),"late rejection blocked next utterance");
+  System.out.println("Template fallback speaker rejection, next-utterance recovery, short-segment clear, late rejection, idle rejection, reset and pre-roll checks passed.");
  }
  private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
 }
